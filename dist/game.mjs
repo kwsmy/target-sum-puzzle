@@ -1,5 +1,6 @@
 import { evaluate } from './math.mjs';
 import { createRound, difficultyLabels } from './round.mjs';
+import { renderReview } from './review.mjs';
 
 const $ = id => document.getElementById(id);
 const modeCards = $('cards');
@@ -10,15 +11,21 @@ const cache = new Map();
 const keyboard = new Map([['+', '+'], ['-', '−'], ['*', '×'], ['/', '÷'], ['(', '('], [')', ')']]);
 let manifest;
 let round;
+let roundHistory = [];
 let phase = 'idle';
 let tokens = [];
 let timer;
 
 async function getData(name) {
   if (!cache.has(name)) {
-    const response = await fetch(new URL(`./data/${name}.json`, import.meta.url));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    cache.set(name, await response.json());
+    const pending = fetch(new URL(`./data/${name}.json`, import.meta.url)).then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }).catch(error => {
+      cache.delete(name);
+      throw error;
+    });
+    cache.set(name, pending);
   }
   return cache.get(name);
 }
@@ -103,6 +110,7 @@ function showPuzzle() {
     return button;
   }));
   paint();
+  roundHistory.push({ numbers, target, outcome: 'timeout' });
 }
 
 function updateClock() {
@@ -128,6 +136,7 @@ function updateClock() {
   message();
   if ($('help-dialog').open) $('help-dialog').close();
   $('result-title').focus();
+  renderReview($('review-content'), roundHistory, getData);
   return false;
 }
 
@@ -148,6 +157,8 @@ async function start() {
   }
 
   setPhase('playing');
+  roundHistory = [];
+  $('review-content').replaceChildren();
   $('welcome').hidden = true;
   $('result').hidden = true;
   $('play-area').hidden = false;
@@ -188,6 +199,7 @@ function advance(outcome) {
     updateClock();
     return;
   }
+  roundHistory.at(-1).outcome = outcome;
   if (!updateClock()) return;
   showPuzzle();
   $('expression').focus();

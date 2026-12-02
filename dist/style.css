@@ -126,6 +126,28 @@ select {
 .round-intro strong, .round-result strong { color: var(--bright); }
 .round-result .result-total { display: flex; align-items: baseline; gap: .55rem; }
 .result-total strong { font: 850 3.15rem/1 system-ui, sans-serif; }
+.review { width: 100%; margin-top: .35rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.review h3 { margin: 0 0 .75rem; font-size: 1rem; }
+.review-list { display: grid; gap: .55rem; margin: 0 0 .75rem; padding-inline-start: 1.6rem; }
+.review-item {
+  min-width: 0;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--inset);
+}
+.review-item::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.review-problem { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+.review-target, .review-outcome { color: var(--muted); font-size: .875rem; }
+.review-outcome { margin-inline-start: auto; }
+.review-outcome[data-outcome="correct"] { color: #a3f0bf; }
+.review-answers { margin-top: .45rem; color: var(--muted); font-size: .875rem; }
+.review-example { overflow-wrap: anywhere; font-weight: 650; }
+.review-more { margin-top: .35rem; }
+.review-more summary { width: fit-content; cursor: pointer; color: var(--bright); }
+.review-more ul { margin: .3rem 0 0; padding-inline-start: 1.25rem; }
+.review-note { font-size: .875rem; }
+.review-note:not(:empty) { margin-bottom: .6rem; }
 .tiles { display: grid; grid-template-columns: repeat(var(--columns, 4), minmax(0, 5.25rem)); gap: .65rem; min-height: 4.45rem; margin: .65rem 0 1.15rem; }
 .tile {
   min-width: 0;
