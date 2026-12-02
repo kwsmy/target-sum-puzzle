@@ -1,6 +1,10 @@
 {
   "versions": [
     {
+      "name": "v3",
+      "commit": "e9eb26358d4fa4553e7e49113a145c5303d1e463"
+    },
+    {
       "name": "v2",
       "commit": "a62069ee814ede423cb72c414b69ad79142ab900"
     },
