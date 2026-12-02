@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111023">
+  <meta name="description" content="すべての数字カードと四則演算を使って目標値を作る、静的な計算パズル。">
+  <title>TARGET SUM｜四則演算パズル</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.mjs"></script>
+</head>
+<body>
+  <header class="top shell">
+    <strong class="brand"><span aria-hidden="true">⊕</span> TARGET SUM</strong>
+    <button class="help" id="open-help" type="button">遊び方 <span aria-hidden="true">?</span></button>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <p class="category"><span aria-hidden="true"></span> 四則演算パズル</p>
+      <h1 id="title">TARGET <em>SUM</em><b>.</b></h1>
+      <p class="subtitle">すべての数字カードを使って、目標値を作ろう。</p>
+    </section>
+    <div class="layout">
+      <aside class="sidebar">
+        <section class="panel settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">出題設定</h2>
+          <label for="cards">カードの枚数</label>
+          <select id="cards" disabled><option value="4">4 枚</option></select>
+          <label for="target">目標値</label>
+          <select id="target" disabled><option value="10">10</option></select>
+          <p id="count" class="count"></p>
+        </section>
+        <section class="panel rules" aria-labelledby="rules-title">
+          <h2 id="rules-title">ルール</h2>
+          <ul>
+            <li>すべてのカードを１回ずつ使う</li>
+            <li>使える演算は ＋ − × ÷</li>
+            <li>括弧、途中の分数・負数も OK</li>
+          </ul>
+        </section>
+      </aside>
+      <section class="panel game" aria-label="パズル">
+        <header class="board-header">
+          <div class="target-display"><span>目標値</span><strong id="goal">10</strong></div>
+          <button type="button" id="next" class="secondary" disabled><span aria-hidden="true">⟳</span> 次の問題</button>
+        </header>
+        <div class="board">
+          <div class="section-row"><h2>数字カード</h2><span id="usage"></span></div>
+          <div id="tiles" class="tiles" aria-label="数字カード"></div>
+          <div class="section-row expression-label"><h2 id="expression-label">つくった式</h2></div>
+          <div class="expression" id="expression" aria-labelledby="expression-label"></div>
+          <div class="operators" id="operators" aria-label="演算子と括弧">
+            <button type="button" data-token="+" aria-label="足す" disabled>+</button>
+            <button type="button" data-token="−" aria-label="引く" disabled>−</button>
+            <button type="button" data-token="×" aria-label="掛ける" disabled>×</button>
+            <button type="button" data-token="÷" aria-label="割る" disabled>÷</button>
+            <button type="button" data-token="(" aria-label="開き括弧" disabled>(</button>
+            <button type="button" data-token=")" aria-label="閉じ括弧" disabled>)</button>
+            <button type="button" id="undo" class="undo" aria-label="１つ戻す" title="１つ戻す" disabled>⌫</button>
+          </div>
+          <div class="actions">
+            <button type="button" id="check" class="primary" disabled>答え合わせ</button>
+            <button type="button" id="clear" class="secondary" disabled>クリア</button>
+            <button type="button" id="reveal" class="text-button" aria-controls="solutions" aria-expanded="false" disabled>解答例を見る</button>
+          </div>
+          <p id="message" role="status" class="message">問題を読み込み中…</p>
+          <button type="button" id="retry" class="secondary" hidden>再読み込み</button>
+          <div id="solutions" class="solutions" hidden>
+            <h2>解答例</h2>
+            <ul id="solution-list"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+    <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
+  </main>
+  <footer class="shell footer"><span>TARGET SUM</span><span>数字カードと四則演算</span></footer>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">遊び方</h2>
+    <ol>
+      <li>カードの枚数と目標値を選びます。</li>
+      <li>数字カードと演算ボタンを押して式を作ります。同じ数字でも、カードが２枚あれば２回使えます。</li>
+      <li>すべてのカードを使ったら「答え合わせ」を押します。</li>
+    </ol>
+    <p>キーボードでも入力できます。数字と <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>(</kbd> <kbd>)</kbd>、削除は <kbd>Backspace</kbd>、答え合わせは <kbd>Enter</kbd> です。</p>
+    <form method="dialog"><button type="submit" class="primary">閉じる</button></form>
+  </dialog>
+</body>
+</html>
