@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111023">
-  <meta name="description" content="すべての数字カードと四則演算を使って目標値を作る、静的な計算パズル。">
-  <title>TARGET SUM｜四則演算パズル</title>
+  <meta name="description" content="数字カードと四則演算で、60 秒間に何問解けるか挑戦するパズル。">
+  <title>TARGET SUM｜60秒タイムアタック</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./game.mjs"></script>
 </head>
@@ -16,9 +16,9 @@
   </header>
   <main class="shell">
     <section class="intro" aria-labelledby="title">
-      <p class="category"><span aria-hidden="true"></span> 四則演算パズル</p>
+      <p class="category"><span aria-hidden="true"></span> 60秒タイムアタック</p>
       <h1 id="title">TARGET <em>SUM</em><b>.</b></h1>
-      <p class="subtitle">すべての数字カードを使って、目標値を作ろう。</p>
+      <p class="subtitle">すべての数字カードを使って、60 秒で何問解けるか挑戦しよう。</p>
     </section>
     <div class="layout">
       <aside class="sidebar">
@@ -28,59 +28,71 @@
           <select id="cards" disabled><option value="4">4 枚</option></select>
           <label for="target">目標値</label>
           <select id="target" disabled><option value="10">10</option></select>
-          <p id="count" class="count"></p>
+          <button type="button" id="start" class="primary start" disabled>60 秒に挑戦</button>
         </section>
         <section class="panel rules" aria-labelledby="rules-title">
           <h2 id="rules-title">ルール</h2>
           <ul>
             <li>すべてのカードを１回ずつ使う</li>
             <li>使える演算は ＋ − × ÷</li>
-            <li>括弧、途中の分数・負数も OK</li>
+            <li>括弧、途中の分数・負数も使える</li>
+            <li>正解するたびに難易度が進む</li>
           </ul>
         </section>
       </aside>
       <section class="panel game" aria-label="パズル">
         <header class="board-header">
-          <div class="target-display"><span>目標値</span><strong id="goal">10</strong></div>
-          <button type="button" id="next" class="secondary" disabled><span aria-hidden="true">⟳</span> 次の問題</button>
+          <div class="target-display"><span>目標値</span><strong id="goal">—</strong></div>
+          <div class="round-stats">
+            <div><span>正解</span><strong id="score">0</strong></div>
+            <div class="time-stat"><span>残り秒数</span><strong id="clock">60</strong></div>
+          </div>
         </header>
         <div class="board">
-          <div class="section-row"><h2>数字カード</h2><span id="usage"></span></div>
-          <div id="tiles" class="tiles" aria-label="数字カード"></div>
-          <div class="section-row expression-label"><h2 id="expression-label">つくった式</h2></div>
-          <div class="expression" id="expression" aria-labelledby="expression-label"></div>
-          <div class="operators" id="operators" aria-label="演算子と括弧">
-            <button type="button" data-token="+" aria-label="足す" disabled>+</button>
-            <button type="button" data-token="−" aria-label="引く" disabled>−</button>
-            <button type="button" data-token="×" aria-label="掛ける" disabled>×</button>
-            <button type="button" data-token="÷" aria-label="割る" disabled>÷</button>
-            <button type="button" data-token="(" aria-label="開き括弧" disabled>(</button>
-            <button type="button" data-token=")" aria-label="閉じ括弧" disabled>)</button>
-            <button type="button" id="undo" class="undo" aria-label="１つ戻す" title="１つ戻す" disabled>⌫</button>
+          <div id="welcome" class="round-intro">
+            <h2>60 秒で何問解ける？</h2>
+            <p>出題設定を選び、「60 秒に挑戦」を押してください。</p>
+            <p>難易度は正解するたびに <strong>易しい・普通・難しい</strong> の順で変わります。</p>
           </div>
-          <div class="actions">
-            <button type="button" id="check" class="primary" disabled>答え合わせ</button>
-            <button type="button" id="clear" class="secondary" disabled>クリア</button>
-            <button type="button" id="reveal" class="text-button" aria-controls="solutions" aria-expanded="false" disabled>解答例を見る</button>
+          <div id="play-area" hidden>
+            <div class="section-row"><h2>数字カード</h2><span class="difficulty" id="difficulty"></span><span id="usage"></span></div>
+            <div id="tiles" class="tiles" aria-label="数字カード"></div>
+            <div class="section-row expression-label"><h2 id="expression-label">つくった式</h2></div>
+            <div class="expression" id="expression" aria-labelledby="expression-label" tabindex="-1"></div>
+            <div class="operators" id="operators" aria-label="演算子と括弧">
+              <button type="button" data-token="+" aria-label="足す" disabled>+</button>
+              <button type="button" data-token="−" aria-label="引く" disabled>−</button>
+              <button type="button" data-token="×" aria-label="掛ける" disabled>×</button>
+              <button type="button" data-token="÷" aria-label="割る" disabled>÷</button>
+              <button type="button" data-token="(" aria-label="開き括弧" disabled>(</button>
+              <button type="button" data-token=")" aria-label="閉じ括弧" disabled>)</button>
+              <button type="button" id="undo" class="undo" aria-label="１つ戻す" title="１つ戻す" disabled>⌫</button>
+            </div>
+            <div class="actions">
+              <button type="button" id="check" class="primary" disabled>答え合わせ</button>
+              <button type="button" id="clear" class="secondary" disabled>クリア</button>
+              <button type="button" id="pass" class="secondary pass" disabled>パス</button>
+            </div>
+          </div>
+          <div id="result" class="round-result" hidden>
+            <h2 id="result-title" tabindex="-1">タイムアップ！</h2>
+            <p class="result-total"><strong id="result-score">0</strong> 問正解</p>
+            <p>パス <span id="result-passes">0</span> 問</p>
+            <button type="button" id="retry" class="primary">もう一度挑戦</button>
           </div>
           <p id="message" role="status" class="message">問題を読み込み中…</p>
-          <button type="button" id="retry" class="secondary" hidden>再読み込み</button>
-          <div id="solutions" class="solutions" hidden>
-            <h2>解答例</h2>
-            <ul id="solution-list"></ul>
-          </div>
         </div>
       </section>
     </div>
     <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
   </main>
-  <footer class="shell footer"><span>TARGET SUM</span><span>数字カードと四則演算</span></footer>
+  <footer class="shell footer"><span>TARGET SUM</span><a href="./algorithm.html">問題生成の仕組み</a></footer>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">遊び方</h2>
     <ol>
-      <li>カードの枚数と目標値を選びます。</li>
+      <li>カードの枚数と目標値を選んで、60 秒の挑戦を始めます。「ランダム」にした項目は出題ごとに抽選します。</li>
       <li>数字カードと演算ボタンを押して式を作ります。同じ数字でも、カードが２枚あれば２回使えます。</li>
-      <li>すべてのカードを使ったら「答え合わせ」を押します。</li>
+      <li>すべてのカードを使って「答え合わせ」を押します。正解は１点です。パスすると、同じ難易度で次の問題に進みます。</li>
     </ol>
     <p>キーボードでも入力できます。数字と <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>(</kbd> <kbd>)</kbd>、削除は <kbd>Backspace</kbd>、答え合わせは <kbd>Enter</kbd> です。</p>
     <form method="dialog"><button type="submit" class="primary">閉じる</button></form>

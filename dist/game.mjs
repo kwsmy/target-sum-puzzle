@@ -1,4 +1,5 @@
 import { evaluate } from './math.mjs';
+import { createRound, difficultyLabels } from './round.mjs';
 
 const $ = id => document.getElementById(id);
 const modeCards = $('cards');
@@ -6,14 +7,12 @@ const modeTarget = $('target');
 const tiles = $('tiles');
 const operatorButtons = [...$('operators').querySelectorAll('[data-token]')];
 const cache = new Map();
-const history = new Map();
 const keyboard = new Map([['+', '+'], ['-', '−'], ['*', '×'], ['/', '÷'], ['(', '('], [')', ')']]);
 let manifest;
-let shard;
-let numbers = [];
+let round;
+let phase = 'idle';
 let tokens = [];
-let requestId = 0;
-let retry;
+let timer;
 
 async function getData(name) {
   if (!cache.has(name)) {
@@ -25,12 +24,18 @@ async function getData(name) {
 }
 
 function setOptions(select, options, preferred, format) {
-  select.replaceChildren(...options.map(value => new Option(format(value), value)));
-  select.value = options.includes(String(preferred)) ? preferred : options[0];
+  select.replaceChildren(...options.map(value => new Option(format(value), value)), new Option('ランダム', 'random'));
+  const value = String(preferred);
+  select.value = options.includes(value) || value === 'random' ? value : options[0];
+}
+
+function cardChoices() {
+  return modeCards.value === 'random' ? Object.keys(manifest.counts) : [modeCards.value];
 }
 
 function setTargets(preferred) {
-  setOptions(modeTarget, Object.keys(manifest.counts[modeCards.value]), preferred, value => value);
+  const choices = [...new Set(cardChoices().flatMap(n => Object.keys(manifest.counts[n])))].sort((a, b) => a - b);
+  setOptions(modeTarget, choices, preferred, value => value);
 }
 
 function message(text = '', state = '') {
@@ -38,19 +43,27 @@ function message(text = '', state = '') {
   $('message').dataset.state = state;
 }
 
-function hideSolutions() {
-  $('solutions').hidden = true;
-  $('reveal').textContent = '解答例を見る';
-  $('reveal').setAttribute('aria-expanded', 'false');
+function setPhase(next) {
+  phase = next;
+  const locked = !manifest || phase === 'loading' || phase === 'playing';
+  modeCards.disabled = locked;
+  modeTarget.disabled = locked;
+  $('start').disabled = phase === 'loading' || phase === 'playing';
+  $('start').hidden = phase === 'finished' || (phase === 'loading' && !$('result').hidden);
+  $('start').textContent = phase === 'loading' ? '読み込み中…' : '60 秒に挑戦';
+  $('retry').disabled = phase === 'loading';
+  $('retry').textContent = phase === 'loading' ? '読み込み中…' : 'もう一度挑戦';
 }
 
 function paint() {
+  const playing = phase === 'playing';
+  const numbers = round?.puzzle.numbers ?? [];
   const used = new Set(tokens.filter(token => typeof token === 'object').map(token => token.index));
   [...tiles.children].forEach((tile, index) => {
-    tile.disabled = used.has(index);
-    tile.setAttribute('aria-label', `${index + 1} 枚目、数字 ${numbers[index]}${tile.disabled ? '、使用済み' : ''}`);
+    tile.disabled = !playing || used.has(index);
+    tile.setAttribute('aria-label', `${index + 1} 枚目、数字 ${numbers[index]}${used.has(index) ? '、使用済み' : ''}`);
   });
-  $('usage').textContent = shard ? `${used.size} / ${numbers.length} 枚使用` : '';
+  $('usage').textContent = playing ? `${used.size} / ${numbers.length} 枚使用` : '';
   const display = $('expression');
   display.replaceChildren();
   if (tokens.length) {
@@ -62,28 +75,22 @@ function paint() {
   } else {
     const placeholder = document.createElement('span');
     placeholder.className = 'placeholder';
-    placeholder.textContent = '数字カードを選んで式を入力';
+    placeholder.textContent = playing ? '数字カードを選んで式を入力' : 'ここに式が表示されます';
     display.append(placeholder);
   }
-  for (const button of operatorButtons) button.disabled = !shard;
-  for (const id of ['check', 'clear', 'undo']) $(id).disabled = !tokens.length;
-  for (const id of ['next', 'reveal']) $(id).disabled = !shard;
+  for (const button of operatorButtons) button.disabled = !playing;
+  for (const id of ['check', 'clear', 'undo']) $(id).disabled = !playing || !tokens.length;
+  $('pass').disabled = !playing;
 }
 
-function nextPuzzle() {
-  const n = modeCards.value;
-  const m = modeTarget.value;
-  const set = shard.numbersByMode[n][m];
-  const mode = `${n}-${m}`;
-  const previous = history.get(mode);
-  let index = Math.floor(Math.random() * (set.length - Number(previous !== undefined && set.length > 1)));
-  if (set.length > 1 && previous !== undefined && index >= previous) index++;
-  history.set(mode, index);
-  numbers = set[index];
+function showPuzzle() {
+  const { numbers, target, tier } = round.puzzle;
   tokens = [];
-  hideSolutions();
-  message();
-  tiles.style.setProperty('--columns', n);
+  $('goal').textContent = target;
+  $('difficulty').textContent = difficultyLabels[tier];
+  $('difficulty').dataset.tier = tier;
+  $('score').textContent = round.correct;
+  tiles.style.setProperty('--columns', numbers.length);
   tiles.replaceChildren(...numbers.map((number, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -91,42 +98,69 @@ function nextPuzzle() {
     button.textContent = number;
     button.addEventListener('click', () => {
       addCard(index);
-      if (document.activeElement === document.body) operatorButtons[0].focus();
+      if (phase === 'playing') $('expression').focus();
     });
     return button;
   }));
   paint();
 }
 
-async function changeMode() {
-  const id = ++requestId;
-  const n = modeCards.value;
-  const m = modeTarget.value;
-  shard = undefined;
-  numbers = [];
-  tokens = [];
-  tiles.replaceChildren();
-  hideSolutions();
-  $('retry').hidden = true;
-  $('goal').textContent = m;
-  $('count').textContent = `収録問題 ${manifest.counts[n][m].toLocaleString('ja-JP')} 問`;
-  message('問題を読み込み中…');
-  paint();
-  try {
-    const data = await getData(`${n}-${m}`);
-    if (id !== requestId) return;
-    shard = data;
-    nextPuzzle();
-  } catch {
-    if (id !== requestId) return;
-    message('問題を読み込めませんでした。', 'error');
-    retry = changeMode;
-    $('retry').hidden = false;
+function updateClock() {
+  if (phase !== 'playing') return false;
+  const left = round.secondsLeft();
+  const display = String(left).padStart(2, '0');
+  if ($('clock').textContent !== display) {
+    $('clock').textContent = display;
+    $('clock').dataset.urgent = String(left <= 10);
   }
+  if (left > 0) return true;
+
+  clearInterval(timer);
+  setPhase('finished');
+  $('goal').textContent = '—';
+  $('difficulty').textContent = '終了';
+  $('difficulty').removeAttribute('data-tier');
+  $('score').textContent = round.correct;
+  $('result-score').textContent = round.correct;
+  $('result-passes').textContent = round.passed;
+  $('play-area').hidden = true;
+  $('result').hidden = false;
+  message();
+  if ($('help-dialog').open) $('help-dialog').close();
+  $('result-title').focus();
+  return false;
+}
+
+async function start() {
+  if (phase === 'loading' || phase === 'playing') return;
+  setPhase('loading');
+  message('問題を読み込み中…');
+  try {
+    if (!manifest) return await initialize();
+    const target = modeTarget.value;
+    const eligible = cardChoices().filter(cards => target === 'random' || manifest.counts[cards][target]);
+    const tables = await Promise.all(eligible.map(async cards => [cards, await getData('challenge-' + cards)]));
+    round = createRound(tables, target);
+  } catch {
+    setPhase($('result').hidden ? 'idle' : 'finished');
+    message('問題を読み込めませんでした。もう一度お試しください。', 'error');
+    return;
+  }
+
+  setPhase('playing');
+  $('welcome').hidden = true;
+  $('result').hidden = true;
+  $('play-area').hidden = false;
+  message();
+  showPuzzle();
+  $('expression').focus();
+  round.start();
+  updateClock();
+  timer = setInterval(updateClock, 100);
 }
 
 function addToken(token) {
-  if (!shard) return;
+  if (!updateClock()) return;
   if (tokens.length >= 64) {
     message('式が長すぎます。括弧や演算子を減らしてください。', 'error');
     return;
@@ -137,18 +171,33 @@ function addToken(token) {
 }
 
 function addCard(index) {
-  if (!shard || tokens.some(token => token.index === index)) return;
-  addToken({ index });
+  if (!tokens.some(token => token.index === index)) addToken({ index });
 }
 
-function undo() {
-  if (tokens.length) tokens.pop();
+function reviseExpression(clear) {
+  if (!updateClock()) return;
+  if (clear) tokens = [];
+  else tokens.pop();
   message();
   paint();
 }
 
+function advance(outcome) {
+  if (phase !== 'playing') return;
+  if (!round.advance(outcome)) {
+    updateClock();
+    return;
+  }
+  if (!updateClock()) return;
+  showPuzzle();
+  $('expression').focus();
+  if (outcome === 'correct') message('正解！ 次の問題です。', 'success');
+  else message('パスしました。次の問題です。');
+}
+
 function check() {
-  if (!shard) return;
+  if (!updateClock()) return;
+  const { numbers, target } = round.puzzle;
   const used = tokens.filter(token => typeof token === 'object').length;
   if (used !== numbers.length) {
     message('すべての数字カードを使ってください。', 'error');
@@ -156,77 +205,52 @@ function check() {
   }
   try {
     const [top, bottom] = evaluate(tokens.map(token => typeof token === 'object' ? numbers[token.index] : token));
-    const goal = BigInt(modeTarget.value);
-    if (top === goal * bottom) {
-      message(`正解！ 目標値 ${goal} を作れました。`, 'success');
+    if (top === BigInt(target) * bottom) {
+      advance('correct');
     } else {
       const value = bottom === 1n ? String(top) : `${top}/${bottom}`;
-      message(`式の値は ${value} です。目標値 ${goal} を作ってみましょう。`, 'error');
+      message(`式の値は ${value} です。${target} を作ってみましょう。`, 'error');
     }
   } catch (error) {
     message(error.message, 'error');
   }
 }
 
-function revealSolutions() {
-  if ($('solutions').hidden) {
-    const examples = shard.solutionsByNumbers[numbers.join(',')][modeTarget.value];
-    $('solution-list').replaceChildren(...examples.map(formula => {
-      const li = document.createElement('li');
-      li.textContent = `${formula} = ${modeTarget.value}`;
-      return li;
-    }));
-    $('solutions').hidden = false;
-    $('reveal').textContent = '解答例を閉じる';
-    $('reveal').setAttribute('aria-expanded', 'true');
-  } else {
-    hideSolutions();
-  }
-}
-
 async function initialize() {
+  setPhase('loading');
   try {
-    $('retry').hidden = true;
-    message('問題を読み込み中…');
     manifest = await getData('index');
-    setOptions(modeCards, Object.keys(manifest.counts), manifest.defaultCards, value => `${value} 枚`);
+    setOptions(modeCards, Object.keys(manifest.counts), manifest.defaultCards, value => value + ' 枚');
     setTargets(manifest.defaultTarget);
-    modeCards.disabled = false;
-    modeTarget.disabled = false;
-    await changeMode();
+    setPhase('idle');
+    message();
   } catch {
-    message('問題データを読み込めませんでした。', 'error');
-    retry = initialize;
-    $('retry').hidden = false;
+    setPhase('idle');
+    $('start').textContent = '再読み込み';
+    message('設定を読み込めませんでした。', 'error');
   }
 }
 
-modeCards.addEventListener('change', () => {
-  setTargets(modeTarget.value);
-  changeMode();
-});
-modeTarget.addEventListener('change', changeMode);
+modeCards.addEventListener('change', () => setTargets(modeTarget.value));
 for (const button of operatorButtons) button.addEventListener('click', () => addToken(button.dataset.token));
-$('next').addEventListener('click', nextPuzzle);
-$('undo').addEventListener('click', undo);
-$('clear').addEventListener('click', () => {
-  tokens = [];
-  message();
-  paint();
-});
-$('reveal').addEventListener('click', revealSolutions);
+$('start').addEventListener('click', start);
+$('retry').addEventListener('click', start);
+$('pass').addEventListener('click', () => advance('pass'));
+$('undo').addEventListener('click', () => reviseExpression(false));
+$('clear').addEventListener('click', () => reviseExpression(true));
 $('check').addEventListener('click', check);
-$('retry').addEventListener('click', () => retry());
 $('open-help').addEventListener('click', () => $('help-dialog').showModal());
+document.addEventListener('visibilitychange', updateClock);
 document.addEventListener('keydown', event => {
-  if (!shard || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || $('help-dialog').open || event.target.closest('select')) return;
+  if (phase !== 'playing' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
+      event.altKey || $('help-dialog').open || event.target.closest('select, a, summary, dialog')) return;
   if (/^[1-9]$/.test(event.key)) {
-    const index = numbers.findIndex((number, i) => number === Number(event.key) && !tiles.children[i].disabled);
+    const index = round.puzzle.numbers.findIndex((number, i) => number === Number(event.key) && !tiles.children[i].disabled);
     if (index !== -1) addCard(index);
   } else if (keyboard.has(event.key)) {
     addToken(keyboard.get(event.key));
   } else if (event.key === 'Backspace') {
-    undo();
+    reviseExpression(false);
   } else if (event.key === 'Enter' && !event.target.closest('button')) {
     check();
   } else {
@@ -234,5 +258,5 @@ document.addEventListener('keydown', event => {
   }
   event.preventDefault();
 });
-paint();
+
 initialize();
