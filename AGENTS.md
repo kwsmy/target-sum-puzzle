@@ -18,4 +18,4 @@
 
 レジストリを GitHub に保存し、`node scripts/package-site.mjs <新規の出力パス>` で配信用ディレクトリを作る。Sites ソース側でも再生成できるよう、配信用コミットから登録したゲームのコミットを参照できる形で同期する。注釈付きタグは非公開 GitHub に保管する。
 
-非公開 Sites への配置には、パッケージ化したディレクトリを `dist/` として含め、既存の `.openai/hosting.json` を添付する。GitHub Pages へ移行する場合は、パッケージ化したディレクトリの中身を Pages のアーティファクトにする。
+非公開 Sites への配置には、パッケージ化したディレクトリを `dist/` として含め、既存の `.openai/hosting.json` を添付する。GitHub Pages 用のファイルは `node scripts/build-pages.mjs <新規の出力パス>` で生成し、`.nojekyll` を含む出力ディレクトリの中身を `gh-pages` ブランチのルートに配置できる。

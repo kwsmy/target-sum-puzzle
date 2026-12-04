@@ -51,4 +51,14 @@ node scripts/package-site.mjs /tmp/target-sum-release
 python3 -m http.server 3000 --directory /tmp/target-sum-release
 ```
 
-Sites ではパッケージを `dist/` として、既存のホスティング設定と一緒に配置します。GitHub Pages では出力ディレクトリの中身を Pages のアーティファクトにします。アセットと版のリンクは相対パスを使うため、リポジトリ別サブパスでも使えます。
+Sites ではパッケージを `dist/` として、既存のホスティング設定と一緒に配置します。
+
+### GitHub Pages
+
+Git 履歴を取得したリポジトリのルートで、GitHub Pages 用の出力を作ります。保存先には新しいディレクトリを指定します。
+
+```sh
+node scripts/build-pages.mjs /tmp/target-sum-pages
+```
+
+出力には `index.html`、`versions/`、Jekyll を無効にする `.nojekyll` が入ります。`.nojekyll` も含め、出力ディレクトリの**中身**を同じリポジトリの `gh-pages` ブランチのルートに置きます。GitHub の **Settings → Pages** で **Deploy from a branch → `gh-pages` → `/(root)`** を選びます。アセットと版のリンクには相対パスを使っているので、リポジトリ別サブパスでも動作します。

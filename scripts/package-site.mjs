@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const versionName = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const commitHash = /^[a-f0-9]{40}$/;
@@ -65,7 +66,8 @@ function copyVersion(commit, destination, temporary) {
   execFileSync('tar', ['-xf', archive, '-C', destination], capture);
 }
 
-function assemble(destination) {
+export function assemble(outputPath, { githubPages = false } = {}) {
+  const destination = resolve(outputPath);
   const { versions } = JSON.parse(readFileSync(join(repository, 'releases.json'), 'utf8'));
   if (!Array.isArray(versions) || !versions.length ||
       versions.some(version => !version || typeof version.name !== 'string' || version.name.length > 64 ||
@@ -104,17 +106,20 @@ function assemble(destination) {
 </body>
 </html>
 `);
+    if (githubPages) writeFileSync(join(site, '.nojekyll'), '');
     renameSync(site, destination);
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
 }
 
-try {
-  const [destination, ...rest] = process.argv.slice(2);
-  if (!destination || rest.length) throw new Error('Usage: package-site.mjs <new-output-directory>');
-  assemble(resolve(destination));
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    const [destination, ...rest] = process.argv.slice(2);
+    if (!destination || rest.length) throw new Error('Usage: package-site.mjs <new-output-directory>');
+    assemble(destination);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
