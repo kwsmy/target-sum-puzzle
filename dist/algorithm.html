@@ -3,36 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TARGET SUM｜問題生成の仕組み</title>
+<title>TARGET SUM｜問題生成のアルゴリズム</title>
 <style>
-  :root { color-scheme: light; font-family: system-ui, "Hiragino Sans", Meiryo, sans-serif; color: #17253e; background: #e9eef8; }
+  :root { color-scheme: light; font-family: system-ui, "Hiragino Sans", Meiryo, sans-serif; color: #182440; background: #e9eef8; }
   * { box-sizing: border-box; }
   body { margin: 0; }
-  a { color: #384a97; text-underline-offset: .22em; }
+  a { color: #403d91; text-underline-offset: .22em; }
   :focus-visible { outline: 3px solid #604adb; outline-offset: 4px; }
-  nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .8rem; padding: 1rem; width: min(100%, 65rem); margin: auto; }
-  nav ul { display: flex; flex-wrap: wrap; list-style: none; gap: .8rem; margin: 0; padding: 0; }
+  nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1rem; width: min(100%, 65rem); margin: auto; }
+  nav ul { display: flex; flex-wrap: wrap; list-style: none; gap: .35rem 1rem; margin: 0; padding: 0; }
+  nav li { font-size: .95rem; }
   main { display: grid; gap: 1.25rem; width: min(calc(100% - 2rem), 65rem); margin: 0 auto 3rem; }
-  .slide { background: #f9fbff; border: 1px solid #ccd6ed; border-radius: 1rem; padding: clamp(1.1rem, 5vw, 3.4rem); min-height: min(29rem, 55vw); }
-  .cover { background: #172543; color: #f2f5ff; display: grid; align-content: center; }
-  .eyebrow { color: #474fb1; margin: 0 0 .5rem; font-weight: 800; letter-spacing: .08em; }
-  .cover .eyebrow { color: #bdc8ff; }
-  h1, h2 { margin: 0 0 1.15rem; line-height: 1.15; letter-spacing: -.035em; }
-  h1 { font-size: clamp(2.2rem, 7vw, 5rem); }
-  h2 { font-size: clamp(1.65rem, 4.5vw, 3rem); }
-  p, li, td, th { font-size: clamp(1rem, 2.15vw, 1.28rem); line-height: 1.65; }
-  p { margin: .65rem 0; }
-  ul { margin: .65rem 0; padding-inline-start: 1.35em; }
-  li + li { margin-top: .3rem; }
+  .slide { background: #fafbff; border: 1px solid #ccd6ed; border-radius: 1rem; padding: clamp(1.15rem, 5vw, 3.25rem); min-height: min(30rem, 52vw); }
+  .cover { background: #182541; color: #f2f5ff; display: grid; align-content: center; }
+  .eyebrow { color: #c7c7ff; margin: 0 0 .55rem; font-weight: 800; letter-spacing: .08em; }
+  h1, h2 { margin: 0 0 1rem; line-height: 1.2; letter-spacing: -.045em; }
+  h1 { font-size: clamp(2.1rem, 6.8vw, 4.8rem); }
+  h2 { font-size: clamp(1.6rem, 4.2vw, 2.7rem); }
+  h3 { margin: .1rem 0 .35rem; font-size: 1.1rem; }
+  p, li, td, th { font-size: clamp(1rem, 2vw, 1.16rem); line-height: 1.6; }
+  p, ul, ol, figure { margin: .65rem 0; }
+  ul, ol { padding-inline-start: 1.35em; }
+  li + li { margin-top: .35rem; }
   .formula, code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-  .formula { background: #e9edff; border-left: 5px solid #6858d8; padding: .6rem 1rem; border-radius: .3rem; color: #1f2664; }
-  .cover .formula { width: fit-content; margin-top: 1.2rem; }
-  .caption { color: #4e5b75; font-size: .95rem; }
-  .two-col { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-  .two-col article { background: #edf1ff; padding: .8rem 1rem; border-radius: .5rem; }
-  h3 { font-size: 1.12rem; margin: .15rem 0; }
-  table { border-collapse: collapse; width: min(100%, 38rem); font-variant-numeric: tabular-nums; }
-  th, td { padding: .35rem .6rem; text-align: left; border-bottom: 1px solid #cbd6ef; }
+  .formula { padding: .65rem .9rem; background: #ebedff; border-inline-start: 4px solid #6555ca; color: #232961; border-radius: .25rem; }
+  .cover .formula { width: fit-content; margin-top: 1.05rem; }
+  .caption { color: #485670; font-size: .95rem; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+  .pair article { padding: .75rem .95rem; background: #edf1ff; border: 1px solid #d9e0f4; border-radius: .5rem; }
+  .pair p { margin: .25rem 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; min-width: min(100%, 28rem); font-variant-numeric: tabular-nums; }
+  th, td { padding: .28rem .65rem; text-align: left; border-bottom: 1px solid #cbd6ef; }
+  th { color: #2c356c; background: #edf1ff; font-size: .95rem; }
+  td { white-space: nowrap; }
+  .tree { margin: .9rem 0; max-width: 30rem; text-align: center; }
+  .tree ul { display: flex; justify-content: center; padding: 0; margin: 0; list-style: none; }
+  .tree li { flex: 1; min-width: 0; margin: 0; position: relative; }
+  .tree li > ul { padding-top: .8rem; position: relative; }
+  .tree li > ul::before { content: ""; position: absolute; left: 50%; top: 0; height: .8rem; border-left: 1px solid #67778f; }
+  .tree li > ul > li { padding-top: .8rem; }
+  .tree li > ul > li::before { content: ""; position: absolute; inset: 0 0 auto 50%; height: .8rem; border-left: 1px solid #67778f; border-top: 1px solid #67778f; }
+  .tree li > ul > li:last-child::before { inset: 0 50% auto 0; border-left: 0; border-right: 1px solid #67778f; }
+  .tree .node { display: inline-block; padding: .2rem .55rem; border-radius: .42rem; min-width: 2.25rem; font-family: ui-monospace, monospace; font-weight: 700; }
+  .tree .root { color: white; background: #433d95; }
+  .tree .left { color: #234183; background: #dfebff; }
+  .tree .right { color: #14564d; background: #d8f2eb; }
   @media print {
     @page { size: A4 landscape; margin: 12mm; }
     :root { background: white; }
@@ -40,11 +56,12 @@
     main { display: block; width: 100%; margin: 0; }
     .slide { break-after: page; break-inside: avoid; border: 0; padding: 1rem 1.4rem; min-height: 0; }
     .slide:last-child { break-after: auto; }
-    .cover { color: #172543; background: white; }
-    .cover .eyebrow { color: #474fb1; }
+    .cover { color: #182440; background: white; }
+    .cover .eyebrow { color: #403d91; }
+    .tree .root { color: #232961; }
     h1 { font-size: 35pt; }
     h2 { font-size: 24pt; }
-    p, li, td, th { font-size: 13pt; }
+    p, li, td, th { font-size: 12pt; }
   }
 </style>
 </head>
@@ -52,75 +69,134 @@
 <nav aria-label="スライドの目次">
   <a href="./index.html">ゲームを開く</a>
   <ul>
-    <li><a href="#search">探索</a></li><li><a href="#rational">分数</a></li>
-    <li><a href="#memo">メモ化</a></li><li><a href="#count">数え方</a></li>
-    <li><a href="#difficulty">難易度</a></li><li><a href="#delivery">配信</a></li>
+    <li><a href="#general">一般化</a></li>
+    <li><a href="#tree">二分木</a></li>
+    <li><a href="#recursion">再帰</a></li>
+    <li><a href="#base">停止条件</a></li>
+    <li><a href="#naive-cost">計算量</a></li>
+    <li><a href="#generation">生成結果</a></li>
+    <li><a href="./algorithm.pdf" download="target-sum-algorithm.pdf">PDFをダウンロード</a></li>
   </ul>
 </nav>
 <main>
   <section class="slide cover" aria-labelledby="title">
-    <p class="eyebrow">TARGET SUM v2</p>
-    <h1 id="title">問題生成の仕組み</h1>
-    <p>解ける組を事前に探し、解答パターン数から難易度を決める。</p>
+    <p class="eyebrow">TARGET SUM v3</p>
+    <h1 id="title">問題生成のアルゴリズム</h1>
+    <p>計算式を二分木に変換し、カードの小さな組に分けて解く。</p>
     <p class="formula">(1 + 3) + (2 + 4) = 10</p>
   </section>
 
-  <section class="slide" id="search">
-    <h2>カードの多重集合を二分割する</h2>
-    <p>1〜9 から、重複を許して 3〜5 枚を選ぶ。数字を昇順に並べ、同じ数字の組を一度だけ調べる。</p>
-    <p>どんな式も、最後の演算から見ると「左の式」と「右の式」に分かれる。そこで組を空でない２組に分け、両側の結果を四則演算で組み合わせる。</p>
-    <p class="formula">[1,2,3,4] を [1,3] と [2,4] に分割<br>[1,3] から 4、[2,4] から 6 を作る<br>4 + 6 = 10</p>
+  <section class="slide" id="general">
+    <h2>４枚で10を作る問題を一般化する</h2>
+    <p>入力は、<strong>n 枚の整数カード a<sub>1</sub>, …, a<sub>n</sub></strong> と目標の整数 <strong>m</strong>。カードを各１回ずつ使い、＋・−・×・÷ と括弧で m を作る。</p>
+    <p>同じ数字が何枚あるかを保持するため、カードの組は<strong>多重集合</strong>として扱う。</p>
+    <p class="formula">例　S = [1, 1, 1, 4],　n = 4,　m = 10<br>(1 + 4) × (1 + 1) = 10</p>
+    <p>生成器は各 S で到達できる値を調べる。同じ探索で複数の目標値に対応できる。</p>
   </section>
 
-  <section class="slide" id="rational">
-    <h2>途中の値は既約分数で持つ</h2>
-    <p>分子と分母は BigInt で保持し、各演算のたびに最大公約数で約分する。分母の符号を正に統一すると、同じ値は常に同じキーになる。</p>
-    <p class="formula">8 ÷ (3 − 8 ÷ 3) = 8 ÷ (1/3) = 24</p>
-    <p>途中の分数・負数も候補に残す。割る数が 0 のときだけ、その割り算を飛ばす。最後に分母が 1 で、目標範囲 1〜30 に入る結果を記録する。</p>
+  <section class="slide" id="tree">
+    <h2>四則演算の式は二分木になる</h2>
+    <p class="formula">(1 + 3) + (2 + 4) = 10</p>
+    <figure class="tree" aria-label="根の足し算の結果は10。左の子は1と3を足して4、右の子は2と4を足して6。">
+      <ul><li><span class="node root">+ = 10</span>
+        <ul>
+          <li><span class="node left">+ = 4</span><ul><li><span class="node left">1</span></li><li><span class="node left">3</span></li></ul></li>
+          <li><span class="node right">+ = 6</span><ul><li><span class="node right">2</span></li><li><span class="node right">4</span></li></ul></li>
+        </ul>
+      </li></ul>
+    </figure>
+    <p>葉はカード。途中の節には演算子があり、２つの子の計算結果を受け取る。<strong>根が最後の演算</strong>で、括弧は木の形を指定する。</p>
+  </section>
+
+  <section class="slide" id="recursion">
+    <h2>根で分けると、同じ形の小さい問題になる</h2>
+    <p>S を、空でない２つの多重集合 L と R に分ける。<strong>両方とも S より小さい</strong>ので、同じ手順を再帰的に適用できる。</p>
+    <div class="pair">
+      <article><h3>左の部分問題（２枚）</h3><p>L = [1, 3] の到達値には、1 + 3 = 4 がある。</p></article>
+      <article><h3>右の部分問題（２枚）</h3><p>R = [2, 4] の到達値には、2 + 4 = 6 がある。</p></article>
+    </div>
+    <p class="formula">S = [1, 2, 3, 4] の到達値に、4 + 6 = 10 を加える</p>
+    <p>どの式も根で二分できる。<code>[1] ｜ [2,3,4]</code> のような分割も含めてすべて試し、左右の到達値に四則演算を適用すれば、到達できる値を漏れなく集められる。</p>
+  </section>
+
+  <section class="slide" id="base">
+    <h2>１枚で再帰を止め、２枚では候補を列挙する</h2>
+    <p><strong>１枚 [a]</strong> の到達値は a の１つ。<strong>２枚 [a,b]</strong> は１枚ずつに分かれるので、値の組 (a,b) に対して演算だけを試せばよい。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>演算</th><th>左が a</th><th>左が b</th><th>[2,3] の到達値</th></tr></thead>
+        <tbody>
+          <tr><td>足し算</td><td>a + b</td><td>b + a は同じパターン</td><td>5</td></tr>
+          <tr><td>引き算</td><td>a − b</td><td>b − a</td><td>−1, 1</td></tr>
+          <tr><td>掛け算</td><td>a × b</td><td>b × a は同じパターン</td><td>6</td></tr>
+          <tr><td>割り算</td><td>a ÷ b</td><td>b ÷ a</td><td>2/3, 3/2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="formula">素朴な数え方は 2 順序 × 4 演算 = 8 候補。左右対称な式をまとめると最大６パターン。</p>
+    <p class="caption">同じ数字が２枚あれば左右の並びもまとめる。割る数が 0 の式は除く。</p>
   </section>
 
   <section class="slide" id="memo">
-    <h2>部分問題の結果を再利用する</h2>
-    <p>同じ多重集合 <code>[1,3]</code> は、いろいろな親の問題で現れる。一度計算し、到達できる値ごとに代表式と式の数を記録する。</p>
-    <table>
-      <thead><tr><th>部分問題</th><th>値</th><th>代表式</th></tr></thead>
-      <tbody><tr><td>[1,3]</td><td>4</td><td>1 + 3</td></tr>
-      <tr><td>[1,3]</td><td>−2</td><td>1 − 3</td></tr>
-      <tr><td>[1,3]</td><td>1/3</td><td>1 ÷ 3</td></tr></tbody>
-    </table>
-    <p class="caption">素朴に並べ方・括弧・演算をすべて試すと、５枚で重複込み最大430,080通り。値が同じ式をまとめると、親では値の組だけを試せる。</p>
+    <h2>カードの組ごとに、到達値をメモ化する</h2>
+    <ol>
+      <li>カードの多重集合を昇順に並べ、キーにする。たとえば <code>[1,3]</code> は別の分割や出題候補でも再利用できる。</li>
+      <li>到達値は BigInt の分子・分母で<strong>既約分数</strong>にする。<code>1/3</code> と <code>2/6</code> を同じキーで扱える。</li>
+      <li>値ごとに<strong>代表式１つ</strong>と、その値を作る<strong>パターン数</strong>を保持する。親の計算に必要なのは左右の値である。</li>
+    </ol>
+    <p class="formula">途中の分数も残す　8 ÷ (3 − 8 ÷ 3) = 8 ÷ (1/3) = 24</p>
   </section>
 
   <section class="slide" id="count">
-    <h2>解答パターン数は値ごとに集計する</h2>
-    <p>左が <em>a</em> 通り、右が <em>b</em> 通りなら、通常は <em>a × b</em> 通りを結果の値に加える。異なる分割や演算から同じ値に達する場合は、その数を足す。</p>
-    <div class="two-col">
-      <article><h3>足し算・掛け算</h3><p>左右を交換した式をまとめる。同じ多重集合の同じ値から２式を選ぶ場合は <code>c(c+1)/2</code> 通り。</p></article>
-      <article><h3>引き算・割り算</h3><p>左右の順序を区別する。同じ値を作る <code>c</code> 個の式を両側に置くなら、順序のある <code>c²</code> 通り。</p></article>
+    <h2>式を全部保存せずにパターン数を数える</h2>
+    <p>左の値を作る式が p 通り、右が q 通りなら、その組み合わせは通常 <strong>p × q</strong> 通り。同じ結果に到達したら、個数を足す。</p>
+    <p class="formula">[2,2] なら 2 + 2 と 2 × 2 はどちらも 4。値 4 は１件、式は２パターン。</p>
+    <p>同じ多重集合の同じ値から２つの式を選ぶとき、足し算・掛け算は左右をまとめて <strong>c(c+1)/2</strong> 通り。引き算とゼロ除算に当たらない割り算は左右を区別して <strong>c<sup>2</sup></strong> 通り。</p>
+    <p class="caption">４枚で10の例では [1,1,1,4] が１パターン、[1,2,3,4] が48パターン。同じ枚数・目標値の中で数が少ない問題を難しくする。</p>
+  </section>
+
+  <section class="slide" id="naive-cost">
+    <h2>素朴に全列挙すると、５枚で43万候補</h2>
+    <p>固定の n 枚について、葉の並べ方は最大 n! 通り。二分木の形はカタラン数 C<sub>n−1</sub> 通りで、n−1 個の節それぞれに４種類の演算を置ける。</p>
+    <p class="formula">式候補の上限 = n! × C<sub>n−1</sub> × 4<sup>n−1</sup><br>各式を個別に評価する時間 = O(n × n! × C<sub>n−1</sub> × 4<sup>n−1</sup>)</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>カード枚数 n</th><th>木の形 C<sub>n−1</sub></th><th>１組あたりの式候補</th></tr></thead>
+        <tbody>
+          <tr><td>3 枚</td><td>2</td><td>192</td></tr>
+          <tr><td>4 枚</td><td>5</td><td>7,680</td></tr>
+          <tr><td>5 枚</td><td>14</td><td>430,080</td></tr>
+          <tr><td>6 枚</td><td>42</td><td>30,965,760</td></tr>
+        </tbody>
+      </table>
     </div>
-    <p class="caption">同じ数字のカードは区別しない。<code>(1+2)+3</code> と <code>1+(2+3)</code> のように、演算の組み立て方が異なる場合は別に数える。</p>
+    <p class="caption">重複、左右の対称性、ゼロ除算を除く前の候補数。評価時間の式は１式あたり n−1 回、１演算を定数時間とした概算。</p>
   </section>
 
-  <section class="slide" id="difficulty">
-    <h2>同じ枚数・目標値の中で比べる</h2>
-    <p>解答パターンが少ないほど難しいとみなす。同じ <code>(n, m)</code> の問題をパターン数で並べ、同数の問題をまとめたまま、３等分に近い位置で区切る。</p>
-    <table>
-      <thead><tr><th>４枚で10を作る場合</th><th>パターン数</th><th>収録数</th></tr></thead>
-      <tbody><tr><td>易しい</td><td>25〜113</td><td>151</td></tr>
-      <tr><td>普通</td><td>9〜24</td><td>140</td></tr>
-      <tr><td>難しい</td><td>1〜8</td><td>156</td></tr></tbody>
-    </table>
-    <p class="caption">パターン数は目安。暗算のしやすさや、分数に気づく難しさは個人差がある。</p>
+  <section class="slide" id="dp-cost">
+    <h2>メモ化した実装は、到達値の組に比例する</h2>
+    <p>r(S) を S の異なる到達値の個数とする。S の各二分割 (L,R) では、最大 <strong>r(L) × r(R)</strong> 組の値を試し、各組に定数個の演算を適用する。</p>
+    <p class="formula">値の組の上限 A = Σ<sub>S</sub> Σ<sub>S の二分割 (L,R)</sub> r(L) × r(R)<br>概算時間 O(Σ<sub>S</sub> |S| × 2<sup>|S|</sup> + A × C)<br>キャッシュの大きさ O(Σ<sub>キャッシュする S</sub> r(S)) 件</p>
+    <p>１組の n 枚を「左・右・未使用」に割り振るので、全部分問題を通した二分割は O(3<sup>n</sup>) 件。最大到達値数を r<sub>max</sub> とすれば、<strong>演算回数は O(3<sup>n</sup> × r<sub>max</sub><sup>2</sup>)</strong>。</p>
+    <p class="caption">S は処理するカードの組を走る。時間の第１項は分割を作る走査。C は値の組１件あたりの処理コストで、BigInt の演算・約分も含む。</p>
   </section>
 
-  <section class="slide" id="delivery">
-    <h2>51,319問を静的データで配信する</h2>
-    <ul>
-      <li><code>(枚数, 目標値) → カードの一覧</code> と <code>(カード列, 目標値) → 解答例</code> を JSON に保存する。</li>
-      <li>解答パターン数を記録し、タイムアタック用に難易度別の軽量な一覧を作る。見本として保存する解答式は、各問題で最大８件。</li>
-      <li>ブラウザーは必要な一覧を計時前に読み込む。60 秒の間はそこから出題し、入力された式を同じ有理数演算で採点する。</li>
-    </ul>
-    <p class="formula">正解で 難易度が「易しい → 普通 → 難しい」と進み、3 正解で易しいに戻る。</p>
+  <section class="slide" id="generation">
+    <h2>５枚まで事前生成し、出題は静的データから</h2>
+    <p>1〜9 の数字から重複を許して n 枚を選ぶと、組の数は二項係数 <strong>C(n+8,n)</strong>。５枚では1,287組あり、素朴な式候補の上限を合計すると約5.54億になる。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>枚数</th><th>数字の組</th><th>実装での最上位の演算回数</th><th>解ける出題数</th></tr></thead>
+        <tbody>
+          <tr><td>3 枚</td><td>165</td><td>12,933</td><td>1,553</td></tr>
+          <tr><td>4 枚</td><td>495</td><td>545,428</td><td>11,867</td></tr>
+          <tr><td>5 枚</td><td>1,287</td><td>19,644,924</td><td>37,899</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">表の演算回数は、最上位の分割で左右の到達値の組に演算を試した回数。出題数は目標値 1〜30 の合計。</p>
+    <p>部分問題も含めた演算は<strong>20,761,898回</strong>。JSON の書き出しまで含め、開発環境の Node.js 24 で約4.1秒だった（参考値）。</p>
+    <p><strong>計51,319問</strong>を静的 JSON に保存する。ゲームは難易度別の一覧から出題し、タイムアップ後の振り返りで解答例を読み込む。</p>
   </section>
 </main>
 </body>
