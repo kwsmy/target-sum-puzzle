@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111023">
+  <meta name="description" content="数字カードと四則演算で、60 秒間に何問解けるか挑戦するパズル。">
+  <title>TARGET SUM｜60秒タイムアタック</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.mjs"></script>
+<style>
+.version-picker { display: flex; justify-content: flex-end; margin-top: .8rem; }
+.version-picker details { position: relative; z-index: 1; font-size: .875rem; }
+.version-picker summary {
+  cursor: pointer; color: #ded1ff; background: #24203a;
+  border: 1px solid #322d4d; border-radius: .55rem; padding: .5rem .75rem;
+}
+.version-picker summary strong { margin-left: .2rem; }
+.version-picker ul {
+  position: absolute; inset-inline-end: 0; min-width: 100%; max-height: 16rem; overflow-y: auto;
+  margin: .35rem 0 0; padding: .25rem; list-style: none;
+  border: 1px solid #675791; border-radius: .55rem; background: #24203a;
+}
+.version-picker a {
+  display: block; padding: .4rem .55rem; color: #f7f3ff;
+  text-decoration: none; border-radius: .35rem; white-space: nowrap;
+}
+.version-picker a:hover, .version-picker a[aria-current] { background: #423463; }
+.version-picker a:focus-visible, .version-picker summary:focus-visible {
+  outline: 2px solid #ded1ff; outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+  <header class="top shell">
+    <strong class="brand"><span aria-hidden="true">⊕</span> TARGET SUM</strong>
+    <button class="help" id="open-help" type="button">遊び方 <span aria-hidden="true">?</span></button>
+  </header>
+<nav class="version-picker shell" aria-label="ゲームのバージョン">
+  <details>
+    <summary>バージョン <strong>v2</strong></summary>
+    <ul><li><a href="../v3/">v3</a></li><li><a href="../v2/" aria-current="page">v2</a></li><li><a href="../v1/">v1</a></li></ul>
+  </details>
+</nav>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <p class="category"><span aria-hidden="true"></span> 60秒タイムアタック</p>
+      <h1 id="title">TARGET <em>SUM</em><b>.</b></h1>
+      <p class="subtitle">すべての数字カードを使って、60 秒で何問解けるか挑戦しよう。</p>
+    </section>
+    <div class="layout">
+      <aside class="sidebar">
+        <section class="panel settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">出題設定</h2>
+          <label for="cards">カードの枚数</label>
+          <select id="cards" disabled><option value="4">4 枚</option></select>
+          <label for="target">目標値</label>
+          <select id="target" disabled><option value="10">10</option></select>
+          <button type="button" id="start" class="primary start" disabled>60 秒に挑戦</button>
+        </section>
+        <section class="panel rules" aria-labelledby="rules-title">
+          <h2 id="rules-title">ルール</h2>
+          <ul>
+            <li>すべてのカードを１回ずつ使う</li>
+            <li>使える演算は ＋ − × ÷</li>
+            <li>括弧、途中の分数・負数も使える</li>
+            <li>正解するたびに難易度が進む</li>
+          </ul>
+        </section>
+      </aside>
+      <section class="panel game" aria-label="パズル">
+        <header class="board-header">
+          <div class="target-display"><span>目標値</span><strong id="goal">—</strong></div>
+          <div class="round-stats">
+            <div><span>正解</span><strong id="score">0</strong></div>
+            <div class="time-stat"><span>残り秒数</span><strong id="clock">60</strong></div>
+          </div>
+        </header>
+        <div class="board">
+          <div id="welcome" class="round-intro">
+            <h2>60 秒で何問解ける？</h2>
+            <p>出題設定を選び、「60 秒に挑戦」を押してください。</p>
+            <p>難易度は正解するたびに <strong>易しい・普通・難しい</strong> の順で変わります。</p>
+          </div>
+          <div id="play-area" hidden>
+            <div class="section-row"><h2>数字カード</h2><span class="difficulty" id="difficulty"></span><span id="usage"></span></div>
+            <div id="tiles" class="tiles" aria-label="数字カード"></div>
+            <div class="section-row expression-label"><h2 id="expression-label">つくった式</h2></div>
+            <div class="expression" id="expression" aria-labelledby="expression-label" tabindex="-1"></div>
+            <div class="operators" id="operators" aria-label="演算子と括弧">
+              <button type="button" data-token="+" aria-label="足す" disabled>+</button>
+              <button type="button" data-token="−" aria-label="引く" disabled>−</button>
+              <button type="button" data-token="×" aria-label="掛ける" disabled>×</button>
+              <button type="button" data-token="÷" aria-label="割る" disabled>÷</button>
+              <button type="button" data-token="(" aria-label="開き括弧" disabled>(</button>
+              <button type="button" data-token=")" aria-label="閉じ括弧" disabled>)</button>
+              <button type="button" id="undo" class="undo" aria-label="１つ戻す" title="１つ戻す" disabled>⌫</button>
+            </div>
+            <div class="actions">
+              <button type="button" id="check" class="primary" disabled>答え合わせ</button>
+              <button type="button" id="clear" class="secondary" disabled>クリア</button>
+              <button type="button" id="pass" class="secondary pass" disabled>パス</button>
+            </div>
+          </div>
+          <div id="result" class="round-result" hidden>
+            <h2 id="result-title" tabindex="-1">タイムアップ！</h2>
+            <p class="result-total"><strong id="result-score">0</strong> 問正解</p>
+            <p>パス <span id="result-passes">0</span> 問</p>
+            <button type="button" id="retry" class="primary">もう一度挑戦</button>
+          </div>
+          <p id="message" role="status" class="message">問題を読み込み中…</p>
+        </div>
+      </section>
+    </div>
+    <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
+  </main>
+  <footer class="shell footer"><span>TARGET SUM</span><a href="./algorithm.html">問題生成の仕組み</a></footer>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">遊び方</h2>
+    <ol>
+      <li>カードの枚数と目標値を選んで、60 秒の挑戦を始めます。「ランダム」にした項目は出題ごとに抽選します。</li>
+      <li>数字カードと演算ボタンを押して式を作ります。同じ数字でも、カードが２枚あれば２回使えます。</li>
+      <li>すべてのカードを使って「答え合わせ」を押します。正解は１点です。パスすると、同じ難易度で次の問題に進みます。</li>
+    </ol>
+    <p>キーボードでも入力できます。数字と <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>(</kbd> <kbd>)</kbd>、削除は <kbd>Backspace</kbd>、答え合わせは <kbd>Enter</kbd> です。</p>
+    <form method="dialog"><button type="submit" class="primary">閉じる</button></form>
+  </dialog>
+</body>
+</html>

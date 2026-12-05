@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TARGET SUM｜問題生成の仕組み</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, "Hiragino Sans", Meiryo, sans-serif; color: #17253e; background: #e9eef8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: #384a97; text-underline-offset: .22em; }
+  :focus-visible { outline: 3px solid #604adb; outline-offset: 4px; }
+  nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .8rem; padding: 1rem; width: min(100%, 65rem); margin: auto; }
+  nav ul { display: flex; flex-wrap: wrap; list-style: none; gap: .8rem; margin: 0; padding: 0; }
+  main { display: grid; gap: 1.25rem; width: min(calc(100% - 2rem), 65rem); margin: 0 auto 3rem; }
+  .slide { background: #f9fbff; border: 1px solid #ccd6ed; border-radius: 1rem; padding: clamp(1.1rem, 5vw, 3.4rem); min-height: min(29rem, 55vw); }
+  .cover { background: #172543; color: #f2f5ff; display: grid; align-content: center; }
+  .eyebrow { color: #474fb1; margin: 0 0 .5rem; font-weight: 800; letter-spacing: .08em; }
+  .cover .eyebrow { color: #bdc8ff; }
+  h1, h2 { margin: 0 0 1.15rem; line-height: 1.15; letter-spacing: -.035em; }
+  h1 { font-size: clamp(2.2rem, 7vw, 5rem); }
+  h2 { font-size: clamp(1.65rem, 4.5vw, 3rem); }
+  p, li, td, th { font-size: clamp(1rem, 2.15vw, 1.28rem); line-height: 1.65; }
+  p { margin: .65rem 0; }
+  ul { margin: .65rem 0; padding-inline-start: 1.35em; }
+  li + li { margin-top: .3rem; }
+  .formula, code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  .formula { background: #e9edff; border-left: 5px solid #6858d8; padding: .6rem 1rem; border-radius: .3rem; color: #1f2664; }
+  .cover .formula { width: fit-content; margin-top: 1.2rem; }
+  .caption { color: #4e5b75; font-size: .95rem; }
+  .two-col { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .two-col article { background: #edf1ff; padding: .8rem 1rem; border-radius: .5rem; }
+  h3 { font-size: 1.12rem; margin: .15rem 0; }
+  table { border-collapse: collapse; width: min(100%, 38rem); font-variant-numeric: tabular-nums; }
+  th, td { padding: .35rem .6rem; text-align: left; border-bottom: 1px solid #cbd6ef; }
+  @media print {
+    @page { size: A4 landscape; margin: 12mm; }
+    :root { background: white; }
+    nav { display: none; }
+    main { display: block; width: 100%; margin: 0; }
+    .slide { break-after: page; break-inside: avoid; border: 0; padding: 1rem 1.4rem; min-height: 0; }
+    .slide:last-child { break-after: auto; }
+    .cover { color: #172543; background: white; }
+    .cover .eyebrow { color: #474fb1; }
+    h1 { font-size: 35pt; }
+    h2 { font-size: 24pt; }
+    p, li, td, th { font-size: 13pt; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="スライドの目次">
+  <a href="./index.html">ゲームを開く</a>
+  <ul>
+    <li><a href="#search">探索</a></li><li><a href="#rational">分数</a></li>
+    <li><a href="#memo">メモ化</a></li><li><a href="#count">数え方</a></li>
+    <li><a href="#difficulty">難易度</a></li><li><a href="#delivery">配信</a></li>
+  </ul>
+</nav>
+<main>
+  <section class="slide cover" aria-labelledby="title">
+    <p class="eyebrow">TARGET SUM v2</p>
+    <h1 id="title">問題生成の仕組み</h1>
+    <p>解ける組を事前に探し、解答パターン数から難易度を決める。</p>
+    <p class="formula">(1 + 3) + (2 + 4) = 10</p>
+  </section>
+
+  <section class="slide" id="search">
+    <h2>カードの多重集合を二分割する</h2>
+    <p>1〜9 から、重複を許して 3〜5 枚を選ぶ。数字を昇順に並べ、同じ数字の組を一度だけ調べる。</p>
+    <p>どんな式も、最後の演算から見ると「左の式」と「右の式」に分かれる。そこで組を空でない２組に分け、両側の結果を四則演算で組み合わせる。</p>
+    <p class="formula">[1,2,3,4] を [1,3] と [2,4] に分割<br>[1,3] から 4、[2,4] から 6 を作る<br>4 + 6 = 10</p>
+  </section>
+
+  <section class="slide" id="rational">
+    <h2>途中の値は既約分数で持つ</h2>
+    <p>分子と分母は BigInt で保持し、各演算のたびに最大公約数で約分する。分母の符号を正に統一すると、同じ値は常に同じキーになる。</p>
+    <p class="formula">8 ÷ (3 − 8 ÷ 3) = 8 ÷ (1/3) = 24</p>
+    <p>途中の分数・負数も候補に残す。割る数が 0 のときだけ、その割り算を飛ばす。最後に分母が 1 で、目標範囲 1〜30 に入る結果を記録する。</p>
+  </section>
+
+  <section class="slide" id="memo">
+    <h2>部分問題の結果を再利用する</h2>
+    <p>同じ多重集合 <code>[1,3]</code> は、いろいろな親の問題で現れる。一度計算し、到達できる値ごとに代表式と式の数を記録する。</p>
+    <table>
+      <thead><tr><th>部分問題</th><th>値</th><th>代表式</th></tr></thead>
+      <tbody><tr><td>[1,3]</td><td>4</td><td>1 + 3</td></tr>
+      <tr><td>[1,3]</td><td>−2</td><td>1 − 3</td></tr>
+      <tr><td>[1,3]</td><td>1/3</td><td>1 ÷ 3</td></tr></tbody>
+    </table>
+    <p class="caption">素朴に並べ方・括弧・演算をすべて試すと、５枚で重複込み最大430,080通り。値が同じ式をまとめると、親では値の組だけを試せる。</p>
+  </section>
+
+  <section class="slide" id="count">
+    <h2>解答パターン数は値ごとに集計する</h2>
+    <p>左が <em>a</em> 通り、右が <em>b</em> 通りなら、通常は <em>a × b</em> 通りを結果の値に加える。異なる分割や演算から同じ値に達する場合は、その数を足す。</p>
+    <div class="two-col">
+      <article><h3>足し算・掛け算</h3><p>左右を交換した式をまとめる。同じ多重集合の同じ値から２式を選ぶ場合は <code>c(c+1)/2</code> 通り。</p></article>
+      <article><h3>引き算・割り算</h3><p>左右の順序を区別する。同じ値を作る <code>c</code> 個の式を両側に置くなら、順序のある <code>c²</code> 通り。</p></article>
+    </div>
+    <p class="caption">同じ数字のカードは区別しない。<code>(1+2)+3</code> と <code>1+(2+3)</code> のように、演算の組み立て方が異なる場合は別に数える。</p>
+  </section>
+
+  <section class="slide" id="difficulty">
+    <h2>同じ枚数・目標値の中で比べる</h2>
+    <p>解答パターンが少ないほど難しいとみなす。同じ <code>(n, m)</code> の問題をパターン数で並べ、同数の問題をまとめたまま、３等分に近い位置で区切る。</p>
+    <table>
+      <thead><tr><th>４枚で10を作る場合</th><th>パターン数</th><th>収録数</th></tr></thead>
+      <tbody><tr><td>易しい</td><td>25〜113</td><td>151</td></tr>
+      <tr><td>普通</td><td>9〜24</td><td>140</td></tr>
+      <tr><td>難しい</td><td>1〜8</td><td>156</td></tr></tbody>
+    </table>
+    <p class="caption">パターン数は目安。暗算のしやすさや、分数に気づく難しさは個人差がある。</p>
+  </section>
+
+  <section class="slide" id="delivery">
+    <h2>51,319問を静的データで配信する</h2>
+    <ul>
+      <li><code>(枚数, 目標値) → カードの一覧</code> と <code>(カード列, 目標値) → 解答例</code> を JSON に保存する。</li>
+      <li>解答パターン数を記録し、タイムアタック用に難易度別の軽量な一覧を作る。見本として保存する解答式は、各問題で最大８件。</li>
+      <li>ブラウザーは必要な一覧を計時前に読み込む。60 秒の間はそこから出題し、入力された式を同じ有理数演算で採点する。</li>
+    </ul>
+    <p class="formula">正解で 難易度が「易しい → 普通 → 難しい」と進み、3 正解で易しいに戻る。</p>
+  </section>
+</main>
+</body>
+</html>
